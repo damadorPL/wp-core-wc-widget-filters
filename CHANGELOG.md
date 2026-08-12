@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.3.1
+
+- Added support for the Woo product visibility field.
+
 ## Version 1.3
 
 - Implemented price filter independent of jquery-ui

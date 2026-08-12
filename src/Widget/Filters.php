@@ -652,6 +652,32 @@ class Filters extends WP_Widget {
 		$query['join']  .= $meta_query_sql['join'];
 		$query['where'] .= $meta_query_sql['where'];
 
+		// Respect WooCommerce catalog visibility (Catalog visibility -> "Hidden"/"Search results
+		// only"), mirroring WC_Query::get_main_tax_query() — otherwise counts here would include
+		// products that don't actually show up in the shop/category listing being counted.
+		$visibility_term_ids       = wc_get_product_visibility_term_ids();
+		$product_visibility_not_in = [
+			( ! empty( $_GET['s'] ) || is_search() ) ? $visibility_term_ids['exclude-from-search'] : $visibility_term_ids['exclude-from-catalog'], // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		];
+		if ( ! empty( $visibility_term_ids['outofstock'] ) && 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
+			$product_visibility_not_in[] = $visibility_term_ids['outofstock'];
+		}
+		$product_visibility_not_in = array_filter( $product_visibility_not_in );
+
+		if ( ! empty( $product_visibility_not_in ) ) {
+			$visibility_tax_query = new WP_Tax_Query( [
+				[
+					'taxonomy' => 'product_visibility',
+					'field'    => 'term_taxonomy_id',
+					'terms'    => $product_visibility_not_in,
+					'operator' => 'NOT IN',
+				],
+			] );
+			$visibility_sql  = $visibility_tax_query->get_sql( $wpdb->posts, 'ID' );
+			$query['join']  .= $visibility_sql['join'];
+			$query['where'] .= $visibility_sql['where'];
+		}
+
 		$query['group_by'] = "GROUP BY {$wpdb->posts}.ID";
 
 		if ( ! empty( $_GET['s'] ) ) {
