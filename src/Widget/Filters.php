@@ -485,6 +485,7 @@ class Filters extends WP_Widget {
 				'link'   => $link,
 				'active' => $is_set,
 				'is_set' => true,
+				'count'  => $this->get_availability_count( $key ),
 			];
 			$options[] = $option;
 		}
@@ -499,6 +500,27 @@ class Filters extends WP_Widget {
 			],
 			'form'    => $form,
 		] );
+	}
+
+	/**
+	 * Counts published products by stock status for the availability filter's
+	 * per-option counter. Not scoped to the current category/search context
+	 * (unlike attribute term counts) — a lightweight global count is enough
+	 * here since availability only ever has the two fixed yes/no options.
+	 */
+	protected function get_availability_count( string $key ): int {
+		global $wpdb;
+
+		$stock_status = ( 'yes' === $key ) ? 'instock' : 'outofstock';
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->prefix}wc_product_meta_lookup l ON l.product_id = p.ID
+				WHERE p.post_type = 'product' AND p.post_status = 'publish' AND l.stock_status = %s",
+				$stock_status
+			)
+		);
 	}
 
 	public function print_promotion_filter( $form ): void {

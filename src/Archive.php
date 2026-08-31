@@ -46,12 +46,20 @@ class Archive {
 		if ( $query->is_main_query() && ! empty( $_GET['filter_promotion'] ) ) {
 			$filter = explode( ',', wc_clean( wp_unslash( $_GET['filter_promotion'] ) ) );
 			if ( ! empty( $filter ) ) {
+				// wc_product_meta_lookup.onsale only reflects a variable product's own
+				// sale price fields, not its variations' — a variable parent with an
+				// on-sale variation shows onsale=0 on its own lookup row. WooCommerce's
+				// own wc_get_product_ids_on_sale() already resolves that correctly (it
+				// merges on-sale variations' parent IDs into the list), so filter against
+				// post ID instead of re-deriving sale status from the lookup table.
 				global $wpdb;
-				$args['join'] = $args['join'] . " LEFT JOIN {$wpdb->prefix}wc_product_meta_lookup nt_promo_lookup ON {$wpdb->posts}.ID = nt_promo_lookup.product_id";
-				if ( in_array( 'yes', $filter ) && count( $filter ) == 1 ) {
-					$args['where'] = $args['where'] . ' AND nt_promo_lookup.onsale = 1';
-				} elseif ( in_array( 'no', $filter ) && count( $filter ) == 1 ) {
-					$args['where'] = $args['where'] . ' AND nt_promo_lookup.onsale = 0';
+				$on_sale_ids = wc_get_product_ids_on_sale();
+				$ids_sql     = ! empty( $on_sale_ids ) ? implode( ',', array_map( 'absint', $on_sale_ids ) ) : '0';
+
+				if ( in_array( 'yes', $filter, true ) && count( $filter ) === 1 ) {
+					$args['where'] = $args['where'] . " AND {$wpdb->posts}.ID IN ({$ids_sql})";
+				} elseif ( in_array( 'no', $filter, true ) && count( $filter ) === 1 ) {
+					$args['where'] = $args['where'] . " AND {$wpdb->posts}.ID NOT IN ({$ids_sql})";
 				}
 			}
 			apply_filters( 'netivo/widget/filters/promotion-clauses', $args, $filter, $query );
