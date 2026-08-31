@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 1.3.2
+
+- Fixed the promotion filter not actually filtering products (`filter_promotion` was never wired into the product query).
+- Fixed a PHP warning in the availability filter template caused by a data-shape mismatch with `print_availability_filter()`.
+
 ## Version 1.3.1
 
 - Added support for the Woo product visibility field.

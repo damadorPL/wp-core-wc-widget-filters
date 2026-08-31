@@ -483,14 +483,22 @@ class Filters extends WP_Widget {
 				'id'     => $key,
 				'name'   => $value,
 				'link'   => $link,
-				'active' => $is_set
+				'active' => $is_set,
+				'is_set' => true,
 			];
 			$options[] = $option;
 		}
 
         $options = apply_filters('netivo/widget/filters/availability-options', $options);
 
-		wc_get_template( 'widget/filters-availability.php', [ 'filters' => $options, 'form' => $form ] );
+		wc_get_template( 'widget/filters-availability.php', [
+			'filters' => [
+				'filters'             => $options,
+				'filter_option_count' => count( $options ),
+				'count_show'          => count( $options ),
+			],
+			'form'    => $form,
+		] );
 	}
 
 	public function print_promotion_filter( $form ): void {

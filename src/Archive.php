@@ -19,6 +19,7 @@ class Archive {
 	public function __construct() {
 
 		add_filter( 'posts_clauses', [ $this, 'availability_filter' ], 10, 2 );
+		add_filter( 'posts_clauses', [ $this, 'promotion_filter' ], 10, 2 );
 	}
 
 	public function availability_filter( $args, $query ) {
@@ -36,6 +37,24 @@ class Archive {
 				}
 			}
 			apply_filters( 'netivo/widget/filters/availability-clauses', $args, $filter, $query );
+		}
+
+		return $args;
+	}
+
+	public function promotion_filter( $args, $query ) {
+		if ( $query->is_main_query() && ! empty( $_GET['filter_promotion'] ) ) {
+			$filter = explode( ',', wc_clean( wp_unslash( $_GET['filter_promotion'] ) ) );
+			if ( ! empty( $filter ) ) {
+				global $wpdb;
+				$args['join'] = $args['join'] . " LEFT JOIN {$wpdb->prefix}wc_product_meta_lookup nt_promo_lookup ON {$wpdb->posts}.ID = nt_promo_lookup.product_id";
+				if ( in_array( 'yes', $filter ) && count( $filter ) == 1 ) {
+					$args['where'] = $args['where'] . ' AND nt_promo_lookup.onsale = 1';
+				} elseif ( in_array( 'no', $filter ) && count( $filter ) == 1 ) {
+					$args['where'] = $args['where'] . ' AND nt_promo_lookup.onsale = 0';
+				}
+			}
+			apply_filters( 'netivo/widget/filters/promotion-clauses', $args, $filter, $query );
 		}
 
 		return $args;
