@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 1.3.4
+
+- Fixed fatal `TypeError` in `get_current_term_slug()` when `get_queried_object()` returns `null` or a non-term object on taxonomy queries.
+- Safely verify `\WP_Term` instances and handle `WP_Error` in `get_current_page_url()`, `print_category_filter()`, and `print_attributes_filter()`.
+
 ## Version 1.3.3
 
 - Fixed promotion filter giving zero results for variable products: `wc_product_meta_lookup.onsale` only reflects a variable product's own sale fields, not its variations', so the filter now uses `wc_get_product_ids_on_sale()` (which correctly resolves variable parents with an on-sale variation) instead of the raw lookup column.

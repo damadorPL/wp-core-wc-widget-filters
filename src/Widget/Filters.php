@@ -175,9 +175,11 @@ class Filters extends WP_Widget {
 		$current_id = 0;
 		$current    = null;
 		if ( is_product_category() ) {
-			$current    = get_queried_object();
-			$current_id = $current->term_id;
-			$parent     = $current->parent;
+			$current = get_queried_object();
+			if ( $current instanceof \WP_Term ) {
+				$current_id = $current->term_id;
+				$parent     = $current->parent;
+			}
 		}
 
 		$category_query = new WP_Term_Query( [
@@ -257,7 +259,10 @@ class Filters extends WP_Widget {
         if( apply_filters('netivo/widget/filters/alternate-tree', $this->is_alternate_category) ) {
             $manufacturer = null;
             if(is_tax('product_brand')){
-                $manufacturer = get_queried_object();
+                $queried = get_queried_object();
+                if ( $queried instanceof \WP_Term ) {
+                    $manufacturer = $queried;
+                }
             } elseif(is_product_category()){
                 $manufacturer = get_query_var('manufacturer');
                 if(!empty($manufacturer)){
@@ -301,7 +306,7 @@ class Filters extends WP_Widget {
 
 		if ( is_product_category() ) {
 			$category = get_queried_object();
-			$filters = $this->get_term_filters($category, $enabled_filters);
+			$filters  = ( $category instanceof \WP_Term ) ? $this->get_term_filters( $category, $enabled_filters ) : [];
 			if ( empty( $filters ) && ! empty( $_GET['s'] ) ) {
 				$filters = ( array_key_exists( 'search', $enabled_filters ) ) ? $enabled_filters['search'] : [];
 			}
@@ -608,6 +613,9 @@ class Filters extends WP_Widget {
 
     protected function get_term_filters($term, $enabled_filters): array
     {
+        if ( ! ( $term instanceof \WP_Term ) ) {
+            return [];
+        }
         $filters  = ( array_key_exists( $term->term_id, $enabled_filters ) ) ? $enabled_filters[ $term->term_id ] : [];
         if( ! empty( $filters ) ) {
             return $filters;
@@ -900,7 +908,13 @@ class Filters extends WP_Widget {
 			$link = get_term_link( get_query_var( 'product_tag' ), 'product_tag' );
 		} else {
 			$queried_object = get_queried_object();
-			$link           = get_term_link( $queried_object->slug, $queried_object->taxonomy );
+			$link           = ( $queried_object instanceof \WP_Term && ! empty( $queried_object->slug ) && ! empty( $queried_object->taxonomy ) )
+				? get_term_link( $queried_object->slug, $queried_object->taxonomy )
+				: '';
+		}
+
+		if ( is_wp_error( $link ) ) {
+			$link = '';
 		}
 
 		// Min/Max.
@@ -1005,7 +1019,9 @@ class Filters extends WP_Widget {
 	 * @return int|string
 	 */
 	protected function get_current_term_slug(): int|string {
-		return is_tax() ? get_queried_object()->slug : 0;
+		$current_term = is_tax() ? get_queried_object() : null;
+
+		return ( $current_term instanceof \WP_Term && ! empty( $current_term->slug ) ) ? $current_term->slug : 0;
 	}
 
 }
